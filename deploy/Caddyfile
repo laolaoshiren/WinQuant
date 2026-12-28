@@ -1,0 +1,72 @@
+# Nautilus Quant Studio - Production Caddy Reverse Proxy
+#
+# Automatic HTTPS:
+#   - Set STUDIO_DOMAIN to a real FQDN (e.g. studio.example.com) + STUDIO_TLS_EMAIL for Let's Encrypt ACME.
+#   - When STUDIO_DOMAIN is `localhost` or a Tailscale IP (100.x.y.z), Caddy uses its internal CA.
+#
+# Security recommendation:
+#   Bind Caddy to your Tailscale IP via `CADDY_BIND_IP=100.x.y.z` in `.env.prod` so the dashboard
+#   is never exposed to the public internet.
+
+{
+	email {$STUDIO_TLS_EMAIL:admin@localhost}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$STUDIO_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# Optional strict IP allowlist (uncomment to restrict to localhost + Tailscale CGNAT 100.64.0.0/10)
+	# @blocked not remote_ip 127.0.0.1/8 ::1 100.64.0.0/10
+	# respond @blocked "Forbidden" 403
+
+	# Institutional security headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# 100ms coalesced telemetry WebSocket (flush immediately, zero response buffering)
+	handle /ws/* {
+		reverse_proxy nt-api:28471 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+
+	# Control plane REST API (extended timeout for backtest / historical ETL triggers)
+	handle /api/* {
+		reverse_proxy nt-api:28471 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 120s
+			}
+		}
+	}
+
+	# Static compiled frontend SPA served by nt-api
+	handle {
+		reverse_proxy nt-api:28471 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}

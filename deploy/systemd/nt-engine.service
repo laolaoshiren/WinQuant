@@ -1,0 +1,67 @@
+# WinQuant (稳赢量化) - Isolated Live Trading Engine (LiveNode.run)
+#
+# Install:
+#   sudo cp deploy/systemd/nt-engine.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nt-engine.service
+#
+# IMPORTANT:
+#   Do NOT run both `nt-engine.service` and `nt-watchdog.service` at the same time.
+#   Use `nt-watchdog.service` if you want external heartbeat supervision, exponential
+#   backoff restarts, and crash-loop Telegram/Feishu circuit-breaker alerts; otherwise
+#   use `nt-engine.service` for direct systemd supervision.
+
+[Unit]
+Description=WinQuant (稳赢量化) - Isolated Live Trading Engine (LiveNode)
+Documentation=file:///opt/winquant/deploy/SERVER_SIZING.md
+After=network-online.target chrony.service redis-server.service postgresql.service
+Wants=network-online.target chrony.service
+Conflicts=nt-watchdog.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=nautilus
+Group=nautilus
+WorkingDirectory=/opt/winquant/backend
+EnvironmentFile=-/opt/winquant/backend/.env
+Environment="STUDIO_MODE=production"
+Environment="STUDIO_DATA_DIR=/opt/winquant/data"
+Environment="STUDIO_CATALOG_DIR=/opt/winquant/data/catalog"
+Environment="NAUTILUS_WORKER_THREADS=2"
+Environment="PYTHONUNBUFFERED=1"
+Environment="TZ=UTC"
+
+ExecStart=/opt/winquant/backend/.venv/bin/python -m nt_studio.runtime.engine_runner
+
+# Graceful shutdown: SIGTERM lets LiveNode finish delay_post_stop, cancel/reconcile, and dispose()
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=45
+
+# Restart only on unexpected failure; intentional kill-switch/clean exit returns 0
+Restart=on-failure
+RestartSec=5
+
+# Resource limits (aligned with SERVER_SIZING.md)
+LimitNOFILE=65536
+LimitMEMLOCK=infinity
+OOMScoreAdjust=-500
+
+# Optional CPU core pinning on 4C/8C hosts (uncomment to isolate engine cores):
+# AllowedCPUs=1-2
+
+# Filesystem & privilege hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/winquant/data
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nt-engine
+
+[Install]
+WantedBy=multi-user.target

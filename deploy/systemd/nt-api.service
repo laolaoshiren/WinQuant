@@ -1,0 +1,56 @@
+# WinQuant (稳赢量化) - FastAPI Control Plane & WebSocket Hub (Uvicorn + uvloop)
+#
+# Serves REST `/api/v1/*`, 100ms coalesced `/ws/telemetry`, and compiled static frontend
+# from `frontend/dist`. Bind strictly to 127.0.0.1 and expose via Caddy HTTPS +
+# Tailscale/WireGuard (never expose port 28471 directly to the public internet).
+#
+# Install:
+#   sudo cp deploy/systemd/nt-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nt-api.service
+
+[Unit]
+Description=WinQuant (稳赢量化) - FastAPI Control Plane & WebSocket Server
+Documentation=file:///opt/winquant/deploy/SERVER_SIZING.md
+After=network-online.target redis-server.service postgresql.service
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=nautilus
+Group=nautilus
+WorkingDirectory=/opt/winquant/backend
+EnvironmentFile=-/opt/winquant/backend/.env
+Environment="STUDIO_MODE=production"
+Environment="STUDIO_API_HOST=127.0.0.1"
+Environment="STUDIO_API_PORT=28471"
+Environment="STUDIO_DATA_DIR=/opt/winquant/data"
+Environment="STUDIO_CATALOG_DIR=/opt/winquant/data/catalog"
+Environment="PYTHONUNBUFFERED=1"
+Environment="TZ=UTC"
+
+ExecStart=/opt/winquant/backend/.venv/bin/python -m nt_studio.api.app
+
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=45
+
+Restart=on-failure
+RestartSec=3
+
+LimitNOFILE=65536
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/winquant/data
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nt-api
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,261 @@
+# WinQuant (稳赢量化) - Production Docker Compose Stack
+#
+# Services:
+#   - redis      : Redis 8 Alpine (AOF persistence + noeviction policy for Nautilus Cache & MessageBus)
+#   - postgres   : PostgreSQL 18 Alpine (persistent relational ledger & optional Nautilus cache backend)
+#   - nt-engine  : Isolated LiveNode.run() trading engine (non-root, SIGTERM + 30s stop_grace_period)
+#   - nt-api     : FastAPI + Uvicorn (uvloop) + compiled static React frontend
+#   - caddy      : Automatic HTTPS reverse proxy + security headers + WebSocket upgrade
+#
+# Note: `Dockerfile.frontend` is also provided in this directory if you wish to deploy the
+# static frontend SPA as an independent container behind an external CDN/reverse proxy.
+#
+# Quick start (from `deploy/`):
+#   1. Create `.env.prod` (chmod 600) with POSTGRES_PASSWORD, STUDIO_REDIS_PASSWORD,
+#      STUDIO_API_TOKEN, STUDIO_VAULT_KEY, STUDIO_BINANCE_ENV, CADDY_BIND_IP, STUDIO_DOMAIN.
+#   2. docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#   3. docker compose --env-file .env.prod -f docker-compose.prod.yml ps
+
+name: winquant
+
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: nt-studio-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - "${REDIS_MAXMEMORY:-512mb}"
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - "900 1"
+      - --save
+      - "300 10"
+      - --requirepass
+      - "${STUDIO_REDIS_PASSWORD:?STUDIO_REDIS_PASSWORD must be set in .env.prod}"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nt-internal
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=\"$$STUDIO_REDIS_PASSWORD\" redis-cli ping | grep -q PONG",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    environment:
+      STUDIO_REDIS_PASSWORD: "${STUDIO_REDIS_PASSWORD:?STUDIO_REDIS_PASSWORD must be set in .env.prod}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: nt-studio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-nautilus}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.prod}"
+      POSTGRES_DB: "${POSTGRES_DB:-nautilus}"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Optional: if using NautilusTrader's native PostgresCacheDatabase, mount upstream
+      # `schema/sql/{types,tables,functions,partitions}.sql` via a docker-compose.override.yml
+      # into `/docker-entrypoint-initdb.d/01..04-*.sql:ro`.
+    networks:
+      - nt-internal
+    security_opt:
+      - no-new-privileges:true
+    shm_size: "256mb"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U \"${POSTGRES_USER:-nautilus}\" -d \"${POSTGRES_DB:-nautilus}\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  nt-engine:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.engine
+    image: nt-studio-engine:latest
+    container_name: nt-studio-engine
+    # Only restart on abnormal exit; intentional clean shutdown / risk kill-switch exits 0
+    restart: on-failure
+    init: true
+    stop_signal: SIGTERM
+    # Must exceed LiveNode delay_post_stop_secs + timeout_disconnection so dispose() finishes cleanly
+    stop_grace_period: 30s
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      STUDIO_MODE: production
+      STUDIO_BINANCE_ENV: "${STUDIO_BINANCE_ENV:-TESTNET}"
+      STUDIO_DATA_DIR: /app/data
+      STUDIO_CATALOG_DIR: /app/data/catalog
+      STUDIO_REDIS_HOST: redis
+      STUDIO_REDIS_PORT: "6379"
+      STUDIO_REDIS_PASSWORD: "${STUDIO_REDIS_PASSWORD:?STUDIO_REDIS_PASSWORD must be set in .env.prod}"
+      STUDIO_POSTGRES_DSN: "postgresql+asyncpg://${POSTGRES_USER:-nautilus}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.prod}@postgres:5432/${POSTGRES_DB:-nautilus}"
+      # Standard NautilusTrader PostgresCacheConfig environment variables
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USERNAME: "${POSTGRES_USER:-nautilus}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.prod}"
+      POSTGRES_DATABASE: "${POSTGRES_DB:-nautilus}"
+      STUDIO_VAULT_KEY: "${STUDIO_VAULT_KEY:-}"
+      STUDIO_PROXY_URL: "${STUDIO_PROXY_URL:-}"
+      STUDIO_DEFAULT_SYMBOLS: '${STUDIO_DEFAULT_SYMBOLS:-["BTCUSDT","ETHUSDT","SOLUSDT"]}'
+      # Constrain Tokio I/O worker pool so the single-threaded core event loop keeps dedicated CPU
+      NAUTILUS_WORKER_THREADS: "${NAUTILUS_WORKER_THREADS:-2}"
+      PYTHONUNBUFFERED: "1"
+      TZ: UTC
+    volumes:
+      - studio_data:/app/data
+    networks:
+      - nt-internal
+      - nt-edge
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "10"
+
+  nt-api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: nt-studio-api:latest
+    container_name: nt-studio-api
+    restart: unless-stopped
+    init: true
+    stop_signal: SIGTERM
+    stop_grace_period: 15s
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      STUDIO_MODE: production
+      STUDIO_BINANCE_ENV: "${STUDIO_BINANCE_ENV:-TESTNET}"
+      STUDIO_API_HOST: "0.0.0.0"
+      STUDIO_API_PORT: "28471"
+      STUDIO_API_TOKEN: "${STUDIO_API_TOKEN:?STUDIO_API_TOKEN must be set in .env.prod}"
+      STUDIO_DATA_DIR: /app/data
+      STUDIO_CATALOG_DIR: /app/data/catalog
+      STUDIO_REDIS_HOST: redis
+      STUDIO_REDIS_PORT: "6379"
+      STUDIO_REDIS_PASSWORD: "${STUDIO_REDIS_PASSWORD:?STUDIO_REDIS_PASSWORD must be set in .env.prod}"
+      STUDIO_POSTGRES_DSN: "postgresql+asyncpg://${POSTGRES_USER:-nautilus}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.prod}@postgres:5432/${POSTGRES_DB:-nautilus}"
+      STUDIO_VAULT_KEY: "${STUDIO_VAULT_KEY:-}"
+      STUDIO_PROXY_URL: "${STUDIO_PROXY_URL:-}"
+      STUDIO_DEFAULT_SYMBOLS: '${STUDIO_DEFAULT_SYMBOLS:-["BTCUSDT","ETHUSDT","SOLUSDT"]}'
+      PYTHONUNBUFFERED: "1"
+      TZ: UTC
+    volumes:
+      - studio_data:/app/data
+    expose:
+      - "28471"
+    networks:
+      - nt-internal
+      - nt-edge
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      driver: json-file
+      options:
+        max-size: "30m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: nt-studio-caddy
+    restart: unless-stopped
+    depends_on:
+      nt-api:
+        condition: service_healthy
+    environment:
+      STUDIO_DOMAIN: "${STUDIO_DOMAIN:-localhost}"
+      STUDIO_TLS_EMAIL: "${STUDIO_TLS_EMAIL:-admin@localhost}"
+    ports:
+      # Safe default: bind loopback (or set CADDY_BIND_IP to your Tailscale IP, e.g. 100.x.y.z)
+      - "${CADDY_BIND_IP:-127.0.0.1}:80:80"
+      - "${CADDY_BIND_IP:-127.0.0.1}:443:443"
+      - "${CADDY_BIND_IP:-127.0.0.1}:443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - nt-edge
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+networks:
+  # Air-gapped internal network for Redis and PostgreSQL (no external internet routing)
+  nt-internal:
+    driver: bridge
+    internal: true
+  # Outbound/ingress edge network for Binance API egress and Caddy HTTPS ingress
+  nt-edge:
+    driver: bridge
+
+volumes:
+  redis_data:
+  postgres_data:
+  studio_data:
+  caddy_data:
+  caddy_config:

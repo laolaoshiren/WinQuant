@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a bug in WinQuant (backend, strategies, risk guard, or Web UI)
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem Description
+      description: Clearly describe what went wrong and what you expected to happen.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Area
+      options:
+        - Backend / FastAPI / WebSocket
+        - Strategies / Backtest
+        - Risk Guard / Watchdog
+        - Frontend Web UI
+        - Upstream NautilusTrader Compat
+        - Docker / Deployment / Scripts
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Start local dev server
+        2. Navigate to ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, Node version, and installed nautilus-trader version.
+      placeholder: "Windows 11 / Python 3.13 / Node 22 / nautilus-trader 2.0.0rc12"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Screenshots
+      description: Paste redacted logs (NEVER paste real Binance API keys or secrets).

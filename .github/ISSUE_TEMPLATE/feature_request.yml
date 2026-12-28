@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new strategy, risk guardrail, exchange capability, or UI enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / Use Case
+      description: What trading workflow or engineering problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the expected behavior, API contract, or UI experience.
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Risk & Safety Considerations
+      description: Any implications for live capital safety, backtest parity, or upstream compatibility?

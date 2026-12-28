@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Ruff + Pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Install backend dependencies
+        run: uv sync --frozen --python 3.13
+
+      - name: Run Ruff lint (including TID251 anti-corruption boundary)
+        run: uv run ruff check src tests
+
+      - name: Run backend test suite (contract, integration, unit)
+        run: uv run pytest -v
+
+  frontend:
+    name: Frontend (Typecheck + Vitest + Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript typecheck
+        run: pnpm typecheck
+
+      - name: Run Vitest unit & component tests
+        run: pnpm test
+
+      - name: Production Vite build
+        run: pnpm build
+
+  hygiene:
+    name: Security & Repo Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure no secrets or local runtime databases are tracked
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)\.env(\.[^e]|$)|secrets\.enc$|\.vault\.key$|\.db(-wal|-shm)?$|\.parquet$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden secret or runtime data files tracked in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+
+      - name: Verify Docker Compose syntax
+        run: |
+          docker compose -f deploy/docker-compose.prod.yml config --quiet \
+            --env-file <(printf 'POSTGRES_PASSWORD=ci\nSTUDIO_REDIS_PASSWORD=ci\nSTUDIO_API_TOKEN=ci\n')

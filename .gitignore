@@ -1,0 +1,64 @@
+# ==============================================================================
+# WinQuant (稳赢量化) — .gitignore
+# ==============================================================================
+
+# --- Secrets & Environment Files (NEVER commit real credentials) ---
+.env
+.env.*
+!.env.example
+!backend/.env.example
+*.enc
+*.key
+*.pem
+*.p12
+.vault.key
+secrets.enc
+deploy/.env.prod
+
+# --- Local Runtime Data & Databases ---
+data/*
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.parquet
+*.log
+logs/
+
+# --- Python / uv ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# --- Node / pnpm / Vite ---
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+coverage/
+.pnpm-store/
+
+# --- OS & IDE Artifacts ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~

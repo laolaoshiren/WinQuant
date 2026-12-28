@@ -1,0 +1,601 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark light;
+
+  /* Apple Pro Graphite — Dark Mode (Clean Studio Neutral) */
+  --bg-canvas: #0d0e12;
+  --bg-mesh: radial-gradient(75% 40% at 50% -12%, rgba(255, 255, 255, 0.04) 0%, transparent 65%);
+  --bg-header-glass: rgba(13, 14, 18, 0.82);
+
+  --bg-surface: rgba(20, 22, 28, 0.94);
+  --bg-surface-solid: #14161c;
+  --bg-sidebar: #111318;
+  --bg-elevated: #1b1e26;
+  --bg-subtle: rgba(255, 255, 255, 0.042);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --nav-active-bg: rgba(255, 255, 255, 0.09);
+  --bg-input: #0f1116;
+  --bg-segment: rgba(255, 255, 255, 0.055);
+  --bg-segment-active: rgba(255, 255, 255, 0.13);
+
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --specular-top: rgba(255, 255, 255, 0.06);
+
+  --shadow-card:
+    inset 0 1px 0 0 var(--specular-top),
+    0 8px 24px -12px rgba(0, 0, 0, 0.52),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-sidebar:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 14px 36px -14px rgba(0, 0, 0, 0.56);
+  --shadow-pill:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px -6px rgba(0, 0, 0, 0.44);
+  --shadow-modal:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 28px 72px -12px rgba(0, 0, 0, 0.74);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: rgba(235, 235, 245, 0.68);
+  --text-muted: rgba(235, 235, 245, 0.44);
+
+  /* Signature Apple High-Contrast Monochrome Primary CTA */
+  --btn-primary-bg: #f5f5f7;
+  --btn-primary-bg-hover: #ffffff;
+  --btn-primary-text: #0d0e12;
+  --btn-primary-border: rgba(255, 255, 255, 0.18);
+  --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  /* Surgical Accent Discipline */
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-primary-soft: rgba(59, 130, 246, 0.12);
+  --accent-indigo: #6366f1;
+
+  --brand-binance: #f0b90b;
+  --sem-green: #2ac769;
+  --sem-red: #ff4d4f;
+  --sem-amber: #f5a623;
+  --sem-purple: #a78bfa;
+
+  /* Apple SF Pro + Locally Bundled Inter Variable + PingFang SC — NEVER slashed-zero Consolas for numbers */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter Variable', 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', sans-serif;
+  --font-code: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --bg-canvas: #f5f5f7;
+    --bg-mesh: radial-gradient(80% 45% at 50% -10%, rgba(255, 255, 255, 0.72) 0%, transparent 72%);
+    --bg-header-glass: rgba(245, 245, 247, 0.84);
+
+    --bg-surface: #ffffff;
+    --bg-surface-solid: #ffffff;
+    --bg-sidebar: rgba(255, 255, 255, 0.92);
+    --bg-elevated: #ffffff;
+    --bg-subtle: rgba(15, 23, 42, 0.04);
+    --bg-hover: rgba(15, 23, 42, 0.068);
+    --nav-active-bg: rgba(0, 0, 0, 0.06);
+    --bg-input: #ffffff;
+    --bg-segment: rgba(15, 23, 42, 0.06);
+    --bg-segment-active: #ffffff;
+
+    --border-subtle: rgba(0, 0, 0, 0.065);
+    --border-default: rgba(0, 0, 0, 0.095);
+    --border-strong: rgba(0, 0, 0, 0.16);
+    --specular-top: rgba(255, 255, 255, 0.92);
+
+    --shadow-card:
+      0 2px 12px -4px rgba(0, 0, 0, 0.06),
+      0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-sidebar:
+      0 4px 18px -6px rgba(0, 0, 0, 0.07),
+      0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-pill:
+      0 2px 12px -4px rgba(0, 0, 0, 0.07),
+      0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-modal:
+      0 24px 60px -12px rgba(0, 0, 0, 0.18),
+      0 2px 6px rgba(0, 0, 0, 0.05);
+
+    --text-primary: #1d1d1f;
+    --text-secondary: rgba(29, 29, 31, 0.66);
+    --text-muted: rgba(29, 29, 31, 0.46);
+
+    --btn-primary-bg: #1d1d1f;
+    --btn-primary-bg-hover: #2c2c2e;
+    --btn-primary-text: #ffffff;
+    --btn-primary-border: rgba(0, 0, 0, 0.08);
+    --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+
+    --accent-primary: #0071e3;
+    --accent-primary-hover: #0062c4;
+    --accent-primary-soft: rgba(0, 113, 227, 0.09);
+    --accent-indigo: #4f46e5;
+
+    --sem-green: #16a34a;
+    --sem-red: #dc2626;
+    --sem-amber: #d97706;
+    --sem-purple: #7c3aed;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-canvas: #0d0e12;
+  --bg-mesh: radial-gradient(75% 40% at 50% -12%, rgba(255, 255, 255, 0.04) 0%, transparent 65%);
+  --bg-header-glass: rgba(13, 14, 18, 0.82);
+
+  --bg-surface: rgba(20, 22, 28, 0.94);
+  --bg-surface-solid: #14161c;
+  --bg-sidebar: #111318;
+  --bg-elevated: #1b1e26;
+  --bg-subtle: rgba(255, 255, 255, 0.042);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --nav-active-bg: rgba(255, 255, 255, 0.09);
+  --bg-input: #0f1116;
+  --bg-segment: rgba(255, 255, 255, 0.055);
+  --bg-segment-active: rgba(255, 255, 255, 0.13);
+
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --specular-top: rgba(255, 255, 255, 0.06);
+
+  --shadow-card:
+    inset 0 1px 0 0 var(--specular-top),
+    0 8px 24px -12px rgba(0, 0, 0, 0.52),
+    0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-sidebar:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+    0 14px 36px -14px rgba(0, 0, 0, 0.56);
+  --shadow-pill:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px -6px rgba(0, 0, 0, 0.44);
+  --shadow-modal:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 28px 72px -12px rgba(0, 0, 0, 0.74);
+
+  --text-primary: #f5f5f7;
+  --text-secondary: rgba(235, 235, 245, 0.68);
+  --text-muted: rgba(235, 235, 245, 0.44);
+
+  --btn-primary-bg: #f5f5f7;
+  --btn-primary-bg-hover: #ffffff;
+  --btn-primary-text: #0d0e12;
+  --btn-primary-border: rgba(255, 255, 255, 0.18);
+  --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-primary-soft: rgba(59, 130, 246, 0.12);
+  --accent-indigo: #6366f1;
+
+  --sem-green: #2ac769;
+  --sem-red: #ff4d4f;
+  --sem-amber: #f5a623;
+  --sem-purple: #a78bfa;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-canvas: #f5f5f7;
+  --bg-mesh: radial-gradient(80% 45% at 50% -10%, rgba(255, 255, 255, 0.72) 0%, transparent 72%);
+  --bg-header-glass: rgba(245, 245, 247, 0.84);
+
+  --bg-surface: #ffffff;
+  --bg-surface-solid: #ffffff;
+  --bg-sidebar: rgba(255, 255, 255, 0.92);
+  --bg-elevated: #ffffff;
+  --bg-subtle: rgba(15, 23, 42, 0.04);
+  --bg-hover: rgba(15, 23, 42, 0.068);
+  --nav-active-bg: rgba(0, 0, 0, 0.06);
+  --bg-input: #ffffff;
+  --bg-segment: rgba(15, 23, 42, 0.06);
+  --bg-segment-active: #ffffff;
+
+  --border-subtle: rgba(0, 0, 0, 0.065);
+  --border-default: rgba(0, 0, 0, 0.095);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --specular-top: rgba(255, 255, 255, 0.92);
+
+  --shadow-card:
+    0 2px 12px -4px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-sidebar:
+    0 4px 18px -6px rgba(0, 0, 0, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-pill:
+    0 2px 12px -4px rgba(0, 0, 0, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-modal:
+    0 24px 60px -12px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: rgba(29, 29, 31, 0.66);
+  --text-muted: rgba(29, 29, 31, 0.46);
+
+  --btn-primary-bg: #1d1d1f;
+  --btn-primary-bg-hover: #2c2c2e;
+  --btn-primary-text: #ffffff;
+  --btn-primary-border: rgba(0, 0, 0, 0.08);
+  --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+
+  --accent-primary: #0071e3;
+  --accent-primary-hover: #0062c4;
+  --accent-primary-soft: rgba(0, 113, 227, 0.09);
+  --accent-indigo: #4f46e5;
+
+  --sem-green: #16a34a;
+  --sem-red: #dc2626;
+  --sem-amber: #d97706;
+  --sem-purple: #7c3aed;
+}
+
+/* PnL Color Semantics: International (Green Up / Red Down) vs China (Red Up / Green Down) */
+:root,
+:root[data-pnl-mode='intl'] {
+  --pnl-up: var(--sem-green);
+  --pnl-down: var(--sem-red);
+  --pnl-up-bg: color-mix(in srgb, var(--sem-green) 11%, transparent);
+  --pnl-down-bg: color-mix(in srgb, var(--sem-red) 11%, transparent);
+}
+
+:root[data-pnl-mode='cn'] {
+  --pnl-up: var(--sem-red);
+  --pnl-down: var(--sem-green);
+  --pnl-up-bg: color-mix(in srgb, var(--sem-red) 11%, transparent);
+  --pnl-down-bg: color-mix(in srgb, var(--sem-green) 11%, transparent);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    letter-spacing: -0.008em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    border-color: var(--border-subtle);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Apple Pro Studio Canvas */
+.apple-canvas {
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-mesh);
+  background-attachment: fixed;
+}
+
+/* Apple-grade tabular geometric numerals — crisp SF Pro / Inter, ZERO slashed-zero coder font */
+.font-mono-num {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1, 'cv02' 1, 'cv03' 1, 'cv04' 1;
+}
+
+.font-code {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Refined Apple Pro Elevated Surfaces */
+.card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-interactive {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 220ms var(--spring),
+    border-color 180ms ease,
+    box-shadow 220ms var(--spring);
+}
+
+.card-interactive:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.glass-sidebar {
+  background: var(--bg-sidebar);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sidebar);
+}
+
+.glass-pill {
+  background: var(--bg-surface);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+  border-radius: 12px;
+  transition: background-color 160ms ease;
+}
+
+/* Apple Segmented Control */
+.segmented-track {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px;
+  border-radius: 9999px;
+  background-color: var(--bg-segment);
+  border: 1px solid var(--border-subtle);
+}
+
+.segmented-item {
+  border-radius: 9999px;
+  font-weight: 500;
+  transition:
+    background-color 180ms var(--spring),
+    color 160ms ease,
+    box-shadow 180ms var(--spring);
+}
+
+.segmented-item-active {
+  background-color: var(--bg-segment-active);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme='light'] .segmented-item-active {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.09),
+    0 0.5px 1px rgba(0, 0, 0, 0.05);
+}
+
+/* Apple Squircle Icon Badge */
+.squircle-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+/* Inputs & Tactile Apple Pro Buttons */
+.input-field {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 0.46875rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  min-height: 36px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+select.input-field {
+  background-color: var(--bg-input);
+  padding-right: 1.75rem;
+  cursor: pointer;
+}
+
+select.input-field option {
+  background-color: var(--bg-surface-solid);
+  color: var(--text-primary);
+}
+
+.input-field:hover {
+  border-color: var(--border-strong);
+}
+
+.input-field:focus {
+  border-color: var(--accent-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-primary-soft);
+}
+
+/* Signature Apple Monochrome High-Contrast Primary Button (ZERO neon glow) */
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  border: 1px solid var(--btn-primary-border);
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: var(--btn-primary-shadow);
+  transition:
+    transform 160ms var(--spring),
+    background-color 160ms ease,
+    opacity 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-bg-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn-primary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: 9999px;
+  font-weight: 500;
+  transition:
+    transform 160ms var(--spring),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* Subtle top loading progress animation */
+@keyframes helix-loading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.loading-bar-track {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  background-color: transparent;
+}
+
+.loading-bar-indicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+  animation: helix-loading-slide 1.1s ease-in-out infinite;
+}
+
+/* Native <dialog> macOS Sheet */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-width: min(440px, calc(100vw - 2rem));
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  background: var(--bg-surface-solid);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Container queries for responsive tables */
+.ledger-container {
+  container-type: inline-size;
+  container-name: ledger;
+}
+
+@container ledger (max-width: 780px) {
+  .ledger-hide-sm {
+    display: none;
+  }
+  .ledger-cell {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* Clean custom details summary */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Ultra-subtle macOS overlay scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* High contrast / Windows Forced Colors accessibility fallback (WCAG 1.4.1) */
+@media (forced-colors: active) {
+  .card,
+  .card-interactive,
+  .glass-sidebar,
+  .glass-pill,
+  .surface-subtle,
+  dialog:modal,
+  .status-pill,
+  .pnl-badge {
+    border: 1px solid CanvasText !important;
+    forced-color-adjust: auto;
+  }
+  button {
+    border: 1px solid ButtonText;
+  }
+}

@@ -1,0 +1,73 @@
+# syntax=docker/dockerfile:1.7
+# WinQuant (稳赢量化) - FastAPI Control Plane + Compiled Static Frontend Image
+# Build context: repository root (e.g. docker build -f deploy/Dockerfile.api .)
+
+FROM node:22-alpine AS frontend-builder
+
+RUN corepack enable && corepack prepare pnpm@12 --activate
+
+WORKDIR /build/frontend
+
+COPY frontend/package.json frontend/pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+
+COPY frontend/ ./
+RUN pnpm build
+
+
+FROM python:3.13-slim-bookworm AS backend-builder
+
+COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /uvx /usr/local/bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app/backend
+
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --extra prod --no-install-project
+
+COPY backend/src ./src
+RUN uv sync --frozen --no-dev --extra prod
+
+
+FROM python:3.13-slim-bookworm AS runtime
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create unprivileged runtime user (UID/GID 10001) matching nt-engine for shared /app/data ownership
+RUN groupadd --gid 10001 nautilus \
+    && useradd --uid 10001 --gid 10001 --create-home --home-dir /home/nautilus --shell /usr/sbin/nologin nautilus \
+    && mkdir -p /app/backend /app/frontend/dist /app/data/catalog \
+    && chown -R nautilus:nautilus /app \
+    && chmod 750 /app/data
+
+WORKDIR /app/backend
+
+COPY --from=backend-builder --chown=nautilus:nautilus /app/backend/.venv /app/backend/.venv
+COPY --from=backend-builder --chown=nautilus:nautilus /app/backend/src /app/backend/src
+COPY --from=backend-builder --chown=nautilus:nautilus /app/backend/pyproject.toml /app/backend/pyproject.toml
+COPY --from=frontend-builder --chown=nautilus:nautilus /build/frontend/dist /app/frontend/dist
+
+ENV PATH="/app/backend/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    STUDIO_MODE=production \
+    STUDIO_API_HOST=0.0.0.0 \
+    STUDIO_API_PORT=28471 \
+    STUDIO_DATA_DIR=/app/data \
+    STUDIO_CATALOG_DIR=/app/data/catalog \
+    TZ=UTC
+
+USER nautilus
+
+EXPOSE 28471
+STOPSIGNAL SIGTERM
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "import os, sys, urllib.request; token = os.environ.get('STUDIO_API_TOKEN', ''); headers = {'Authorization': f'Bearer {token}'} if token else {}; req = urllib.request.Request('http://127.0.0.1:28471/api/v1/system/status', headers=headers); resp = urllib.request.urlopen(req, timeout=3); sys.exit(0 if resp.status == 200 else 1)"]
+
+ENTRYPOINT ["python", "-m", "nt_studio.api.app"]

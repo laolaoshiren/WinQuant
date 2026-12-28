@@ -1,0 +1,36 @@
+# Pre-commit configuration for WinQuant (稳赢量化)
+# Install: pip install pre-commit && pre-commit install
+# Run all: pre-commit run --all-files
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: '\.md$'
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=2048']
+      - id: detect-private-key
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.2
+    hooks:
+      - id: ruff
+        args: ['--config', 'backend/pyproject.toml']
+        files: '^backend/(src|tests)/.*\.py$'
+      - id: ruff-format
+        args: ['--config', 'backend/pyproject.toml', '--check']
+        files: '^backend/(src|tests)/.*\.py$'
+
+  - repo: local
+    hooks:
+      - id: forbid-secret-files
+        name: Block .env / vault secret files
+        entry: 'Commit contains forbidden secret/runtime files (.env, secrets.enc, .vault.key, *.db)'
+        language: fail
+        files: '(^|/)\.env(\.[^e]|$)|secrets\.enc$|\.vault\.key$|\.db(-wal|-shm)?$'

@@ -1,0 +1,63 @@
+# WinQuant (稳赢量化) - External Engine Watchdog Supervisor
+#
+# Launches and supervises `nt_studio.runtime.engine_runner` with OS liveness checks,
+# heartbeat freshness monitoring, exponential backoff restarts (3s -> 10s -> 30s -> 60s),
+# crash-loop circuit breaker (5 crashes in 10 min -> halt + critical alert), and clean
+# SIGTERM forwarding to the child LiveNode process.
+#
+# Install:
+#   sudo cp deploy/systemd/nt-watchdog.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nt-watchdog.service
+#
+# IMPORTANT:
+#   Mutually exclusive with `nt-engine.service` (enforced via `Conflicts=nt-engine.service`).
+
+[Unit]
+Description=WinQuant (稳赢量化) - External Engine Watchdog Supervisor
+Documentation=file:///opt/winquant/deploy/SERVER_SIZING.md
+After=network-online.target chrony.service redis-server.service postgresql.service
+Wants=network-online.target chrony.service
+Conflicts=nt-engine.service
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=nautilus
+Group=nautilus
+WorkingDirectory=/opt/winquant/backend
+EnvironmentFile=-/opt/winquant/backend/.env
+Environment="STUDIO_MODE=production"
+Environment="STUDIO_DATA_DIR=/opt/winquant/data"
+Environment="STUDIO_CATALOG_DIR=/opt/winquant/data/catalog"
+Environment="NAUTILUS_WORKER_THREADS=2"
+Environment="PYTHONUNBUFFERED=1"
+Environment="TZ=UTC"
+
+ExecStart=/opt/winquant/backend/.venv/bin/python -m nt_studio.runtime.watchdog
+
+# Send SIGTERM to watchdog first so it forwards graceful stop to child LiveNode
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=45
+
+Restart=on-failure
+RestartSec=10
+
+LimitNOFILE=65536
+LimitMEMLOCK=infinity
+OOMScoreAdjust=-500
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/winquant/data
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nt-watchdog
+
+[Install]
+WantedBy=multi-user.target

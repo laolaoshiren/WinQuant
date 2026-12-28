@@ -1,0 +1,50 @@
+name: Upstream NautilusTrader Compat Check
+
+on:
+  schedule:
+    # Run every Monday at 02:00 UTC to detect upstream breaking changes early
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      upgrade_wheel:
+        description: "Test against the latest published nautilus-trader v2 wheel"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: Contract Compatibility Matrix
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.13
+        run: uv python install 3.13
+
+      - name: Sync dependencies (latest nautilus-trader when enabled)
+        run: |
+          if [ "${{ inputs.upgrade_wheel != false }}" = "true" ]; then
+            uv lock --upgrade-package nautilus-trader
+          fi
+          uv sync --python 3.13
+
+      - name: Report installed nautilus-trader version
+        run: uv run python -c "import nautilus_trader; print('nautilus_trader:', nautilus_trader.__version__)"
+
+      - name: Run Ruff TID251 anti-corruption check
+        run: uv run ruff check src tests
+
+      - name: Run upstream contract tests
+        run: uv run pytest tests/contract/test_upstream_compat.py -v

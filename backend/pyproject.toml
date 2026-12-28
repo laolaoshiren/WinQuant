@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nt-studio"
+version = "0.1.0"
+description = "WinQuant (稳赢量化) - Institutional automated Binance quantitative trading backend built on NautilusTrader v2"
+requires-python = ">=3.13,<3.16"
+dependencies = [
+    "nautilus-trader>=2.0.0rc1,<3.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "orjson>=3.10.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "aiosqlite>=0.20.0",
+    "redis>=5.2.0",
+    "httpx>=0.28.0",
+    "pyarrow>=18.0.0",
+    "pandas>=2.2.0",
+    "cryptography>=44.0.0",
+    "psutil>=6.1.0",
+]
+
+[project.optional-dependencies]
+prod = [
+    "asyncpg>=0.30.0",
+    "uvloop>=0.21.0; sys_platform != 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nt_studio"]
+
+[tool.uv]
+no-build-package = ["nautilus-trader"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "TID251"]
+ignore = ["B008"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"nautilus_trader".msg = "Import NautilusTrader symbols only through `nt_studio.compat.nautilus` (anti-corruption layer)."
+
+[tool.ruff.lint.per-file-ignores]
+"src/nt_studio/compat/nautilus.py" = ["TID251", "F401"]
+"src/nt_studio/compat/**" = ["TID251"]
+"tests/contract/test_upstream_compat.py" = ["TID251"]
