@@ -94,6 +94,8 @@ jobs:
           fi
 
       - name: Verify Docker Compose syntax
-        run: |
-          docker compose -f deploy/docker-compose.prod.yml config --quiet \
-            --env-file <(printf 'POSTGRES_PASSWORD=ci\nSTUDIO_REDIS_PASSWORD=ci\nSTUDIO_API_TOKEN=ci\n')
+        env:
+          POSTGRES_PASSWORD: ci
+          STUDIO_REDIS_PASSWORD: ci
+          STUDIO_API_TOKEN: ci
+        run: docker compose -f deploy/docker-compose.prod.yml config --quiet
